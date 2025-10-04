@@ -51,3 +51,10 @@ class Banco:
         
     self.save(DB)
     
+  def find_id(self, id: int):
+    with open(self.table, "r") as obj:
+      SELECT: list = json.load(obj)
+    user = list(filter(lambda el: el["id"]==id, SELECT))
+    if not(user):
+      return None
+    return user[0]
