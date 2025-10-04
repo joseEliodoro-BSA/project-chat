@@ -1,11 +1,15 @@
 from typing import Callable
+import os
 import json
 
 
 class Banco:
   def __init__(self, table: str):
-    self.table: str = f"{table}.json"
-    self.save([])
+    self.table: str = f"db/{table}.json"
+    if(not(os.path.exists("db"))):
+      os.mkdir("db")
+    if(not(os.path.exists(self.table))):
+      self.save([])
     
   def select(self, fn: Callable=None) -> list:
     with open(self.table, "r") as obj:
@@ -47,5 +51,4 @@ if(__name__ == "__main__"):
   print(users.select())
   users.delete(1)
   print(users.select())
-  
   
