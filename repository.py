@@ -19,7 +19,21 @@ class Banco:
     DB.append({**{"id": len(DB)}, **data})
     self.save(DB)
     
+  def save(self, data: dict):
+    with open(self.table, "w") as obj:
+      obj.write(json.dumps(data))
 
+  def delete(self, id: int=None,fn: Callable=None):
+    DB = self.select()
+
+    if id:
+      result = list(filter(lambda el: el["id"] != id, DB))
+    elif fn:
+      result = list(filter(fn, DB))
+    else:
+      result = DB
+      
+    self.save(result)
     
 if(__name__ == "__main__"):
   users = Banco("users")
@@ -29,5 +43,9 @@ if(__name__ == "__main__"):
   users.insert({"login": "admin", "password": "1234", "role": 0})
   
   print(users.select(lambda el: el["role"] == 1))
-
+  
+  print(users.select())
+  users.delete(1)
+  print(users.select())
+  
   
