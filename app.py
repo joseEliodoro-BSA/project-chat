@@ -17,9 +17,22 @@ class LoginDTO(BaseModel):
   login: str 
   password: str
 
+class UserUpdateDTO(BaseModel):
+  login: str | None = None
+  password: str | None = None
+  confirm_password: str|None = None
+  role: int | None = None
+  
+  def to_entity(self):
+    return {
+      **({"login": self.login} if self.login else {}),
+      **({"password": self.password} if self.password else {}),
+      **({"role": self.role} if self.password else {})
+    }
 
+  
 @app.get("/users")
-def hello():
+def list_users():
   return db_user.select()
 
 def find_by_login(login: str):
@@ -57,9 +70,16 @@ def login(dto: LoginDTO):
     
 @app.delete("/auth/user")
 def delete_user(id: int =Query(None)):
-  print(id)
   if id:
     if(db_user.find_id(id)):
       db_user.delete(id)
       return Response(status_code=204)
   raise HTTPException(400, detail={"error": "usuário não encontrado"})
+
+@app.patch("/auth/user")
+def update(dto: UserUpdateDTO, id: int = Query(None)):
+  if(not db_user.find_id(id)):
+    raise HTTPException(400, detail={"error": "usuário não encontrado"})
+  if(dto.password != dto.confirm_password):
+    raise HTTPException(status_code=422, detail={"error": "password e comfirm_password não são compatíveis"})
+  return db_user.update(id, dto.to_entity())
