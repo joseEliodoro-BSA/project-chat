@@ -43,13 +43,15 @@ class Banco:
     
   def update(self, id: int, data: dict):
     DB = self.select()
-    
+    result = None
     for i, item in enumerate(DB):
       if(item.get("id") == id):
         item.update(data)
         DB[i] = item
-        
+        result = item
+        break
     self.save(DB)
+    return result
     
   def find_id(self, id: int):
     with open(self.table, "r") as obj:
