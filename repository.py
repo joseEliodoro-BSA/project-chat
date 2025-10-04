@@ -20,8 +20,10 @@ class Banco:
 
   def insert(self, data: dict):
     DB = self.select()
-    DB.append({**{"id": len(DB)}, **data})
+    new_entity = {**{"id": len(DB)}, **data}
+    DB.append(new_entity)
     self.save(DB)
+    return new_entity
     
   def save(self, data: dict):
     with open(self.table, "w") as obj:
