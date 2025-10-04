@@ -22,10 +22,20 @@ class LoginDTO(BaseModel):
 def hello():
   return {"nome": "jose carlos"}
 
+def find_by_login(login: str):
+  users = db_user.select(lambda el: el["login"]==login)
+  if(len(users) == 1):
+    return users[0]
+  return users
+
 @app.post("/auth/create-user")
 def create_user(user_dto: UserDTO):
   if(user_dto.password != user_dto.confirm_password):
     raise HTTPException(status_code=422, detail={"error": "password e comfirm_password não são compatíveis"})
+  
+  users = find_by_login(user_dto.login)
+  if(len(users) > 0):
+    raise HTTPException(status_code=400, detail={"error": "login já cadastrado."})
   
   user = db_user.insert({
     "login": user_dto.login,
@@ -37,7 +47,7 @@ def create_user(user_dto: UserDTO):
 
 @app.post("/auth/login")
 def login(dto: LoginDTO):
-  user = db_user.select(lambda el: el["login"]==dto.login)
+  user = find_by_login(dto.login)
   if(len(user) == 0):
     raise HTTPException(400, detail={"error": "login ou password inválidos"})
   elif(user[0]["login"] == dto.login or user[0]["password"] == dto.password):
