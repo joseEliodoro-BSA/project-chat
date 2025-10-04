@@ -7,11 +7,15 @@ db_user = Banco("users")
 # Comando para rodar o projeto
 # uvicorn main:app --reload
 
-class User_DTO(BaseModel):
+class UserDTO(BaseModel):
   login: str 
   password: str
   confirm_password: str
   role: int = 1
+  
+class LoginDTO(BaseModel):
+  login: str 
+  password: str
 
 
 @app.get("/")
@@ -19,9 +23,9 @@ def hello():
   return {"nome": "jose carlos"}
 
 @app.post("/auth/create-user")
-def create_user(user_dto: User_DTO):
+def create_user(user_dto: UserDTO):
   if(user_dto.password != user_dto.confirm_password):
-    raise HTTPException(status_code=422, detail={"error": "Password and confirmation do not match."})
+    raise HTTPException(status_code=422, detail={"error": "password e comfirm_password não são compatíveis"})
   
   user = db_user.insert({
     "login": user_dto.login,
@@ -30,3 +34,14 @@ def create_user(user_dto: User_DTO):
   })
   
   return user
+
+@app.post("/auth/login")
+def login(dto: LoginDTO):
+  user = db_user.select(lambda el: el["login"]==dto.login)
+  if(len(user) == 0):
+    raise HTTPException(400, detail={"error": "login ou password inválidos"})
+  elif(user[0]["login"] == dto.login or user[0]["password"] == dto.password):
+    return {"msg": "usuários conectado com sucesso!"}
+  else:
+    raise HTTPException(400, detail={"error": "login ou password inválidos"})
+    
