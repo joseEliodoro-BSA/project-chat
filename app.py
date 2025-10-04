@@ -18,9 +18,9 @@ class LoginDTO(BaseModel):
   password: str
 
 
-@app.get("/")
+@app.get("/users")
 def hello():
-  return {"nome": "jose carlos"}
+  return db_user.select()
 
 def find_by_login(login: str):
   users = db_user.select(lambda el: el["login"]==login)
