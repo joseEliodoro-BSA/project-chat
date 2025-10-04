@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query, Response
 from repository import Banco
 from pydantic import BaseModel
 
@@ -48,10 +48,18 @@ def create_user(user_dto: UserDTO):
 @app.post("/auth/login")
 def login(dto: LoginDTO):
   user = find_by_login(dto.login)
-  if(len(user) == 0):
+  if(not(user)):
     raise HTTPException(400, detail={"error": "login ou password inválidos"})
-  elif(user[0]["login"] == dto.login or user[0]["password"] == dto.password):
+  elif(user["login"] == dto.login or user["password"] == dto.password):
     return {"msg": "usuários conectado com sucesso!"}
   else:
     raise HTTPException(400, detail={"error": "login ou password inválidos"})
     
+@app.delete("/auth/user")
+def delete_user(id: int =Query(None)):
+  print(id)
+  if id:
+    if(db_user.find_id(id)):
+      db_user.delete(id)
+      return Response(status_code=204)
+  raise HTTPException(400, detail={"error": "usuário não encontrado"})
