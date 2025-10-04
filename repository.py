@@ -39,16 +39,13 @@ class Banco:
       
     self.save(result)
     
-if(__name__ == "__main__"):
-  users = Banco("users")
-  CHAT = Banco("CHAT")
-  users.insert({"login": "jose", "password": "1234", "role": 1})
-  users.insert({"login": "carlos", "password": "1234", "role": 1})
-  users.insert({"login": "admin", "password": "1234", "role": 0})
-  
-  print(users.select(lambda el: el["role"] == 1))
-  
-  print(users.select())
-  users.delete(1)
-  print(users.select())
-  
+  def update(self, id: int, data: dict):
+    DB = self.select()
+    
+    for i, item in enumerate(DB):
+      if(item.get("id") == id):
+        item.update(data)
+        DB[i] = item
+        
+    self.save(DB)
+    
