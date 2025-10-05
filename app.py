@@ -95,7 +95,7 @@ class InitChat(BaseModel):
   id_remetente: int 
   id_destinatario: int
 
-class SendMessage(BaseModel):
+class Message(BaseModel):
   message: str
   id_remetente: int
 
@@ -121,3 +121,31 @@ def create_chat(init_chat: InitChat):
     return id_chat
   raise HTTPException(400, detail={"error": "remetente e destinatário já tem uma conversa"})
 
+@app.post("/chat/{id_chat}")
+def send_message(message: Message, id_chat: str):
+  
+  if(not os.path.exists(f"db/{id_chat}.json")):
+    raise HTTPException(400, detail={"error": "chat não existe"})
+  
+  db_chat = Banco(id_chat)
+  chat = db_chats.select(lambda el: el["id_chat"] == id_chat)
+
+  
+  if(not(chat)):
+    raise HTTPException(status_code=400, detail={"error": "chat não encontrado"})
+  
+  chat = chat[0]  
+  if((chat["id_remetente"]==message.id_remetente) or (chat["id_destinatario"]==message.id_remetente)):
+  
+    db_chat.insert({
+      "mensagem": message.message,
+      "remetente": message.id_remetente
+    })
+    return Response(status_code=200, content="Mensagem enviada com sucesso!")
+    
+  raise HTTPException(status_code=400, detail={"error": "chat não encontrado"})
+
+@app.get("/chat/{id_chat}")
+def view_message(id_chat: str):
+  db_chat = Banco(id_chat)
+  return db_chat.select()
