@@ -1,24 +1,34 @@
-from fastapi import FastAPI, HTTPException, Query, Response
+from fastapi import FastAPI, HTTPException, Query, Response, Depends
 from repository import Banco
 from pydantic import BaseModel
+from sqlalchemy.orm import Session
 from uuid import uuid1
 import json
 import os
+
+# Import dos schemas do projeto
+from schemas.user_schema import UserCreateSchema, LoginSchema, UserResponseSchema
+
+# Importando models do projeto
+from database import Base, sessionLocal, engine
+from models.user_model import User
+
+
+# declaração de variáveis globais
+
+Base.metadata.create_all(bind=engine) # Criando tabela de usuários
 
 app = FastAPI()
 db_user = Banco("users")
 # Comando para rodar o projeto
 # uvicorn main:app --reload
 
-class UserDTO(BaseModel):
-  login: str 
-  password: str
-  confirm_password: str
-  role: int = 1
-  
-class LoginDTO(BaseModel):
-  login: str 
-  password: str
+def get_db():
+  db = sessionLocal()
+  try: 
+    yield db
+  finally:
+    db.close()
 
 class UserUpdateDTO(BaseModel):
   login: str | None = None
@@ -45,25 +55,24 @@ def find_by_login(login: str):
     return users[0]
   return users
 
-@app.post("/auth/create-user")
-def create_user(user_dto: UserDTO):
+@app.post("/auth/create-user", )#response_model=UserResponseSchema)
+def create_user(user_dto: UserCreateSchema, db: Session = Depends(get_db)):
   if(user_dto.password != user_dto.confirm_password):
     raise HTTPException(status_code=422, detail={"error": "password e comfirm_password não são compatíveis"})
+  user = User(**user_dto.model_dump(exclude={"confirm_password"}))
   
-  users = find_by_login(user_dto.login)
-  if(len(users) > 0):
-    raise HTTPException(status_code=400, detail={"error": "login já cadastrado."})
+  # users = find_by_login(user_dto.login)
+  # if(len(users) > 0):
+  #   raise HTTPException(status_code=400, detail={"error": "login já cadastrado."})
   
-  user = db_user.insert({
-    "login": user_dto.login,
-    "password": user_dto.password,
-    "role": user_dto.role
-  })
+  db.add(user)
+  db.commit()
+  db.refresh(user)
   
   return user
 
 @app.post("/auth/login")
-def login(dto: LoginDTO):
+def login(dto: LoginSchema):
   user = find_by_login(dto.login)
   if(not(user)):
     raise HTTPException(400, detail={"error": "login ou password inválidos"})
