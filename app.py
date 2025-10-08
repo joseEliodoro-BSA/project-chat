@@ -3,6 +3,9 @@ from repository import Banco
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from uuid import uuid1
+
+# Bibliotecas nativas do python
+from typing import List
 import json
 import os
 
@@ -45,9 +48,9 @@ class UserUpdateDTO(BaseModel):
 
 # ROTAS PARA CRIAÇÂO de usuários
   
-@app.get("/users")
-def list_users():
-  return db_user.select()
+@app.get("/users", response_model=List[UserResponseSchema])
+def list_users(db: Session = Depends(get_db)):
+  return db.query(User).all()
 
 def find_by_login(login: str):
   users = db_user.select(lambda el: el["login"]==login)
@@ -55,7 +58,7 @@ def find_by_login(login: str):
     return users[0]
   return users
 
-@app.post("/auth/create-user", )#response_model=UserResponseSchema)
+@app.post("/auth/create-user", response_model=UserResponseSchema)
 def create_user(user_dto: UserCreateSchema, db: Session = Depends(get_db)):
   if(user_dto.password != user_dto.confirm_password):
     raise HTTPException(status_code=422, detail={"error": "password e comfirm_password não são compatíveis"})
