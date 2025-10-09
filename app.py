@@ -52,11 +52,9 @@ class UserUpdateDTO(BaseModel):
 def list_users(db: Session = Depends(get_db)):
   return db.query(User).all()
 
-def find_by_login(login: str):
-  users = db_user.select(lambda el: el["login"]==login)
-  if(len(users) == 1):
-    return users[0]
-  return users
+def find_by_login(login: str, db: Session) -> User:
+  user: User = db.query(User).where(User.login == login).first()
+  return user
 
 @app.post("/auth/create-user", response_model=UserResponseSchema)
 def create_user(user_dto: UserCreateSchema, db: Session = Depends(get_db)):
@@ -64,9 +62,8 @@ def create_user(user_dto: UserCreateSchema, db: Session = Depends(get_db)):
     raise HTTPException(status_code=422, detail={"error": "password e comfirm_password não são compatíveis"})
   user = User(**user_dto.model_dump(exclude={"confirm_password"}))
   
-  # users = find_by_login(user_dto.login)
-  # if(len(users) > 0):
-  #   raise HTTPException(status_code=400, detail={"error": "login já cadastrado."})
+  if(find_by_login(user_dto.login, db)):
+    raise HTTPException(status_code=400, detail={"error": "login já cadastrado."})
   
   db.add(user)
   db.commit()
@@ -75,14 +72,19 @@ def create_user(user_dto: UserCreateSchema, db: Session = Depends(get_db)):
   return user
 
 @app.post("/auth/login")
-def login(dto: LoginSchema):
-  user = find_by_login(dto.login)
-  if(not(user)):
+def login(dto: LoginSchema, db: Session = Depends(get_db)):
+  # if(not(user)):
+  #   raise HTTPException(400, detail={"error": "login ou password inválidos"})
+  # elif(user["login"] == dto.login or user["password"] == dto.password):
+  #   return {"msg": "usuários conectado com sucesso!"}
+  # else:
+  #   raise HTTPException(400, detail={"error": "login ou password inválidos"})
+  user: User = find_by_login(dto.login, db)
+  if((not user) or (user.password != dto.password)):
     raise HTTPException(400, detail={"error": "login ou password inválidos"})
-  elif(user["login"] == dto.login or user["password"] == dto.password):
-    return {"msg": "usuários conectado com sucesso!"}
-  else:
-    raise HTTPException(400, detail={"error": "login ou password inválidos"})
+  
+  return {"msg": "usuários conectado com sucesso!"}
+  
     
 @app.delete("/auth/user")
 def delete_user(id: int =Query(None), db: Session = Depends(get_db)):
