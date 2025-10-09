@@ -10,11 +10,11 @@ import json
 import os
 
 # Import dos schemas do projeto
-from schemas.user_schema import UserCreateSchema, LoginSchema, UserResponseSchema, UserUpdateSchema
+from schemas import *
 
 # Importando models do projeto
 from database import Base, sessionLocal, engine
-from models.user_model import User
+from models import User
 
 
 # declaração de variáveis globais
@@ -32,19 +32,6 @@ def get_db():
     yield db
   finally:
     db.close()
-
-class UserUpdateDTO(BaseModel):
-  login: str | None = None
-  password: str | None = None
-  confirm_password: str|None = None
-  role: int | None = None
-  
-  def to_entity(self):
-    return {
-      **({"login": self.login} if self.login else {}),
-      **({"password": self.password} if self.password else {}),
-      **({"role": self.role} if self.password else {})
-    }
 
 # ROTAS PARA CRIAÇÂO de usuários
   
@@ -132,8 +119,8 @@ class Message(BaseModel):
   id_remetente: int
 
 @app.post("/chat")
-def create_chat(init_chat: InitChat):
-  if(init_chat.id_destinatario == init_chat.id_remetente):
+def create_chat(chat_dto: ChatCreateSchema):
+  """ if(init_chat.id_destinatario == init_chat.id_remetente):
     raise HTTPException(status_code=400, detail={"error": "Remetente e destinatário iguais"})
   if((not db_user.find_id(init_chat.id_remetente) or (not db_user.find_id(init_chat.id_destinatario)))):
     raise HTTPException(400, detail={"error": "remetente ou destinatário não encontrados"})
@@ -151,7 +138,8 @@ def create_chat(init_chat: InitChat):
     with open(f"db/{id_chat}.json", "w") as obj:
       obj.write(json.dumps([]))
     return id_chat
-  raise HTTPException(400, detail={"error": "remetente e destinatário já tem uma conversa"})
+  raise HTTPException(400, detail={"error": "remetente e destinatário já tem uma conversa"}) """
+  return chat_dto
 
 @app.post("/chat/{id_chat}")
 def send_message(message: Message, id_chat: str):
