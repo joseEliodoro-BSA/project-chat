@@ -17,3 +17,9 @@ class UserResponseSchema(UserSchema):
 class LoginSchema(BaseModel):
     login: str
     password: str
+
+class UserUpdateSchema(BaseModel):
+  login: str | None = None
+  password: str | None = None
+  confirm_password: str| None = None
+  role: int | None = None

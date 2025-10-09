@@ -10,7 +10,7 @@ import json
 import os
 
 # Import dos schemas do projeto
-from schemas.user_schema import UserCreateSchema, LoginSchema, UserResponseSchema
+from schemas.user_schema import UserCreateSchema, LoginSchema, UserResponseSchema, UserUpdateSchema
 
 # Importando models do projeto
 from database import Base, sessionLocal, engine
@@ -86,10 +86,13 @@ def login(dto: LoginSchema, db: Session = Depends(get_db)):
   return {"msg": "usuários conectado com sucesso!"}
   
     
+def find_user_id(id: int, db: Session):
+  user = db.query(User).where(User.id==id).first()
+  return user
+
 @app.delete("/auth/user")
 def delete_user(id: int =Query(None), db: Session = Depends(get_db)):
-  user: User = db.query(User).where(User.id==id).first()
-
+  user: User = find_user_id(id, db)
   if(not user):
     raise HTTPException(400, detail={"error": "usuário não encontrado"})
   
@@ -99,13 +102,24 @@ def delete_user(id: int =Query(None), db: Session = Depends(get_db)):
   return Response(status_code=204)
 
 @app.patch("/auth/user")
-def update(dto: UserUpdateDTO, id: int = Query(None)):
-  if(not db_user.find_id(id)):
+def update(dto: UserUpdateSchema, id: int = Query(None), db: Session = Depends(get_db)):
+  user = find_user_id(id, db)
+  if(not user):
     raise HTTPException(400, detail={"error": "usuário não encontrado"})
+  
   if(dto.password != dto.confirm_password):
     raise HTTPException(status_code=422, detail={"error": "password e comfirm_password não são compatíveis"})
-  return db_user.update(id, dto.to_entity())
-
+  if(find_by_login(dto.login, db) and (id != user.id)):
+    raise HTTPException(status_code=400, detail={"error": "login já cadastrado."})
+  
+  db.query(User).filter(User.id == id).update(
+    {**dto.model_dump(exclude={"confirm_password"}, exclude_none=True)}, 
+    synchronize_session="fetch"
+  )
+  
+  db.commit()
+  db.refresh(user)
+  return user
 # ROTA PARA CONVERSAR COM OUTRO USUÁRIO
 db_chats = Banco("chats")
 
