@@ -85,12 +85,16 @@ def login(dto: LoginSchema):
     raise HTTPException(400, detail={"error": "login ou password inválidos"})
     
 @app.delete("/auth/user")
-def delete_user(id: int =Query(None)):
-  if id:
-    if(db_user.find_id(id)):
-      db_user.delete(id)
-      return Response(status_code=204)
-  raise HTTPException(400, detail={"error": "usuário não encontrado"})
+def delete_user(id: int =Query(None), db: Session = Depends(get_db)):
+  user: User = db.query(User).where(User.id==id).first()
+
+  if(not user):
+    raise HTTPException(400, detail={"error": "usuário não encontrado"})
+  
+  db.delete(user)
+  db.commit()
+  
+  return Response(status_code=204)
 
 @app.patch("/auth/user")
 def update(dto: UserUpdateDTO, id: int = Query(None)):
